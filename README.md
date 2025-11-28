@@ -9,6 +9,7 @@ A simple yet efficient application for displaying multiple web URLs in rotation.
 - 🐳 **Docker Deployment**: Run from any laptop with Docker installed
 - 📑 **Tab-Based Display**: Each URL opens in its own Chrome tab
 - ⏱️ **Configurable Duration**: Set display time per URL or use default
+- 🚫 **Auto-Dismiss Popups**: Automatically click "OK", "Accept", and cookie consent buttons
 - 📝 **Error Logging**: Track failures and issues
 - 🌐 **Chrome Browser**: Uses Chromium via Playwright for modern web support
 
@@ -88,6 +89,62 @@ urls:
     url: "https://grafana.internal/d/main"
     duration: 60  # Longer display time
 ```
+
+### Auto-Dismiss Configuration
+
+The application can automatically dismiss popups, cookie banners, and dialogs by clicking buttons like "OK", "Accept", or "I agree".
+
+**Enable auto-dismiss:**
+```yaml
+auto_dismiss:
+  enabled: true
+  check_interval: 5  # Check every 5 seconds
+
+  patterns:
+    # Click buttons containing specific text
+    - type: text
+      text: "Accept"
+      timeout: 1000
+
+    - type: text
+      text: "OK"
+      timeout: 1000
+
+    # Click elements using CSS selector
+    - type: css
+      selector: "#cookieConsentAccept"
+      timeout: 1000
+
+    # Click elements using XPath
+    - type: xpath
+      selector: "//button[contains(@class, 'cookie-accept')]"
+      timeout: 1000
+```
+
+**Pattern Types:**
+
+- **text**: Clicks buttons/links containing specific text (searches `<button>`, `<a>`, and elements with `role="button"`)
+- **css**: Clicks element matching a CSS selector
+- **xpath**: Clicks element matching an XPath expression
+
+**Built-in Patterns:**
+
+The default configuration includes common patterns for:
+- "Accept", "Accept all", "Allow all cookies"
+- "OK", "I agree", "Got it", "Continue"
+- Multi-language support: "Accepter" (French), "Aceptar" (Spanish)
+
+**Disable auto-dismiss:**
+```yaml
+auto_dismiss:
+  enabled: false
+```
+
+**Tips:**
+- Use browser DevTools to find CSS selectors or XPath for specific elements
+- Short timeouts (1000ms) prevent waiting too long for non-existent popups
+- The monitor runs in the background on all tabs continuously
+- Dismissals are logged for tracking
 
 ## Usage
 

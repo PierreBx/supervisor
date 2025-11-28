@@ -30,3 +30,66 @@ urls:
 # - name: "My Dashboard"
 #   url: "https://my-internal-dashboard.com"
 #   duration: 30  # Optional, uses default_duration if not specified
+
+# Auto-dismiss configuration for popups, cookie banners, and dialogs
+auto_dismiss:
+  # Enable/disable automatic popup dismissal
+  enabled: true
+
+  # How often to check for popups (in seconds)
+  check_interval: 5
+
+  # Patterns to match and click
+  # The app will try to click these elements when they appear
+  patterns:
+    # Common cookie consent buttons (by text)
+    - type: text
+      text: "Accept"
+      timeout: 1000
+
+    - type: text
+      text: "Accept all"
+      timeout: 1000
+
+    - type: text
+      text: "I agree"
+      timeout: 1000
+
+    - type: text
+      text: "OK"
+      timeout: 1000
+
+    - type: text
+      text: "Got it"
+      timeout: 1000
+
+    - type: text
+      text: "Continue"
+      timeout: 1000
+
+    - type: text
+      text: "Allow all cookies"
+      timeout: 1000
+
+    - type: text
+      text: "Accepter"  # French
+      timeout: 1000
+
+    - type: text
+      text: "Aceptar"  # Spanish
+      timeout: 1000
+
+    # Example: Using CSS selector for specific cookie banner
+    # - type: css
+    #   selector: "#cookieConsentAccept"
+    #   timeout: 1000
+
+    # Example: Using XPath for complex selections
+    # - type: xpath
+    #   selector: "//button[contains(@class, 'cookie-accept')]"
+    #   timeout: 1000
+
+# Pattern types:
+# - text: Click buttons/links containing specific text (case-sensitive)
+# - css: Click element matching CSS selector
+# - xpath: Click element matching XPath expression

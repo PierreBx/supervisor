@@ -36,6 +36,8 @@ class URLSupervisor:
         self.browser: Browser = None
         self.context: BrowserContext = None
         self.pages: List[Page] = []
+        self.dismissal_task = None
+        self.running = False
 
     def _load_config(self) -> Dict:
         """Load configuration from YAML file"""
@@ -106,12 +108,100 @@ class URLSupervisor:
             logger.error(f"Failed to initialize browser: {e}")
             sys.exit(1)
 
+    async def auto_dismiss_popups(self, page: Page):
+        """Automatically dismiss popups, cookie banners, and dialogs on a page"""
+        auto_dismiss = self.config.get('auto_dismiss', {})
+
+        if not auto_dismiss.get('enabled', False):
+            return
+
+        patterns = auto_dismiss.get('patterns', [])
+        if not patterns:
+            return
+
+        for pattern in patterns:
+            try:
+                pattern_type = pattern.get('type', 'text')
+                selector = pattern.get('selector')
+                timeout = pattern.get('timeout', 1000)  # Short timeout for popups
+
+                if pattern_type == 'text':
+                    # Click button containing specific text
+                    text = pattern.get('text')
+                    if text:
+                        # Try multiple common button selectors
+                        for tag in ['button', 'a', 'div[role="button"]', 'span[role="button"]']:
+                            try:
+                                element = page.locator(f'{tag}:has-text("{text}")').first
+                                if await element.is_visible(timeout=timeout):
+                                    await element.click(timeout=timeout)
+                                    logger.info(f"Dismissed popup: clicked '{text}' button")
+                                    await asyncio.sleep(0.5)  # Brief pause after click
+                                    break
+                            except:
+                                continue
+
+                elif pattern_type == 'css':
+                    # Click element matching CSS selector
+                    if selector:
+                        try:
+                            element = page.locator(selector).first
+                            if await element.is_visible(timeout=timeout):
+                                await element.click(timeout=timeout)
+                                logger.info(f"Dismissed popup: clicked element '{selector}'")
+                                await asyncio.sleep(0.5)
+                        except:
+                            pass
+
+                elif pattern_type == 'xpath':
+                    # Click element matching XPath
+                    if selector:
+                        try:
+                            element = page.locator(f'xpath={selector}').first
+                            if await element.is_visible(timeout=timeout):
+                                await element.click(timeout=timeout)
+                                logger.info(f"Dismissed popup: clicked xpath '{selector}'")
+                                await asyncio.sleep(0.5)
+                        except:
+                            pass
+
+            except Exception as e:
+                # Silently ignore errors - popups may not always be present
+                pass
+
+    async def dismissal_monitor(self):
+        """Background task to continuously monitor and dismiss popups on all pages"""
+        auto_dismiss = self.config.get('auto_dismiss', {})
+
+        if not auto_dismiss.get('enabled', False):
+            logger.info("Auto-dismiss is disabled")
+            return
+
+        check_interval = auto_dismiss.get('check_interval', 5)  # Check every 5 seconds
+        logger.info(f"Auto-dismiss monitor started (checking every {check_interval}s)")
+
+        while self.running:
+            try:
+                for page in self.pages:
+                    if page and not page.is_closed():
+                        await self.auto_dismiss_popups(page)
+
+                await asyncio.sleep(check_interval)
+
+            except Exception as e:
+                logger.error(f"Error in dismissal monitor: {e}")
+                await asyncio.sleep(check_interval)
+
     async def rotate_urls(self):
         """Main rotation loop - display each URL for configured duration"""
         urls = self.config.get('urls', [])
         default_duration = self.config.get('default_duration', 30)
 
         logger.info(f"Starting URL rotation with {len(urls)} URLs")
+
+        # Start dismissal monitor in background
+        self.running = True
+        self.dismissal_task = asyncio.create_task(self.dismissal_monitor())
 
         current_index = 0
 
@@ -145,6 +235,16 @@ class URLSupervisor:
     async def cleanup(self):
         """Clean up browser resources"""
         try:
+            # Stop dismissal monitor
+            self.running = False
+            if self.dismissal_task:
+                self.dismissal_task.cancel()
+                try:
+                    await self.dismissal_task
+                except asyncio.CancelledError:
+                    pass
+
+            # Close browser
             if self.browser:
                 await self.browser.close()
                 logger.info("Browser closed successfully")
