@@ -1,0 +1,22 @@
+version: '3.8'
+
+services:
+  url-supervisor:
+    build: .
+    container_name: url-supervisor
+    volumes:
+      # Mount config file (read-only)
+      - ./config.yaml:/app/config.yaml:ro
+      # Mount logs directory
+      - ./logs:/app/logs
+    environment:
+      # Display configuration for GUI apps
+      - DISPLAY=${DISPLAY:-:0}
+    network_mode: host
+    # Required for Chrome to run properly
+    shm_size: 2gb
+    # Restart policy
+    restart: unless-stopped
+    # Note: For GUI display, you may need to:
+    # 1. Allow X server connections: xhost +local:docker
+    # 2. Or mount X11 socket: -v /tmp/.X11-unix:/tmp/.X11-unix
