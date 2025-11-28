@@ -12,6 +12,21 @@ services:
     environment:
       # Display configuration for GUI apps
       - DISPLAY=${DISPLAY:-:0}
+
+      # Credentials for dashboard logins (used in actions)
+      # Set these in a .env file or pass them when running docker-compose
+      # Example: DASHBOARD_PASSWORD=secret docker-compose up
+      - DASHBOARD_PASSWORD=${DASHBOARD_PASSWORD:-}
+      - APPDYNAMICS_PASSWORD=${APPDYNAMICS_PASSWORD:-}
+      - GRAFANA_PASSWORD=${GRAFANA_PASSWORD:-}
+
+      # Add more environment variables as needed
+      # - OTHER_PASSWORD=${OTHER_PASSWORD:-}
+
+    # Alternative: Use env_file to load from .env file
+    # env_file:
+    #   - .env
+
     network_mode: host
     # Required for Chrome to run properly
     shm_size: 2gb

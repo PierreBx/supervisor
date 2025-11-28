@@ -21,6 +21,39 @@ urls:
     url: "https://play.grafana.org/"
     duration: 30
 
+  # Example: Dashboard with login (actions)
+  # Uncomment and customize this example for protected dashboards
+  # - name: "Protected Dashboard"
+  #   url: "https://dashboard.example.com/login"
+  #   duration: 60
+  #   actions:
+  #     # Fill username field
+  #     - type: fill
+  #       selector: "#username"
+  #       value: "admin@company.com"
+  #       timeout: 5000
+  #
+  #     # Fill password field (use environment variable for security)
+  #     - type: fill
+  #       selector: "#password"
+  #       value: "${DASHBOARD_PASSWORD}"
+  #       timeout: 5000
+  #
+  #     # Click login button
+  #     - type: click
+  #       selector: "button[type='submit']"
+  #       wait_after: 1000
+  #
+  #     # Wait for dashboard to load
+  #     - type: wait
+  #       selector: ".dashboard-container"
+  #       timeout: 10000
+  #
+  #     # Optional: Click on a specific link to navigate
+  #     - type: click
+  #       selector: "a[href='/metrics']"
+  #       wait_after: 500
+
   # Example: Any other monitoring dashboard
   - name: "Custom Dashboard"
     url: "https://example.com/dashboard"
@@ -93,3 +126,51 @@ auto_dismiss:
 # - text: Click buttons/links containing specific text (case-sensitive)
 # - css: Click element matching CSS selector
 # - xpath: Click element matching XPath expression
+
+# ============================================================================
+# Per-URL Actions Configuration
+# ============================================================================
+# You can define actions to perform after loading each URL. This is useful for:
+# - Logging into dashboards (fill username/password, click submit)
+# - Navigating to specific pages (click links)
+# - Handling multi-step workflows
+#
+# Available action types:
+#
+# 1. fill - Fill an input field
+#    - type: fill
+#      selector: "#username"      # CSS selector for the input field
+#      value: "myuser"            # Value to enter (supports ${ENV_VAR})
+#      timeout: 5000              # Optional: max wait time in ms (default: 5000)
+#
+# 2. click - Click a button or link
+#    - type: click
+#      selector: "button.submit"  # CSS selector for the element
+#      timeout: 5000              # Optional: max wait time in ms (default: 5000)
+#      wait_after: 1000           # Optional: wait after click in ms (default: 500)
+#
+# 3. wait - Wait for an element to appear
+#    - type: wait
+#      selector: ".dashboard"     # CSS selector to wait for
+#      timeout: 10000             # Optional: max wait time in ms (default: 10000)
+#
+# 4. wait_time - Wait for a specific duration
+#    - type: wait_time
+#      duration: 2000             # Time to wait in milliseconds
+#
+# 5. select - Select an option from dropdown
+#    - type: select
+#      selector: "#country"       # CSS selector for the <select> element
+#      value: "France"            # Option value or text to select
+#      timeout: 5000              # Optional: max wait time in ms (default: 5000)
+#
+# Environment Variables:
+# - Use ${VAR_NAME} syntax in 'value' fields to reference environment variables
+# - Example: value: "${PASSWORD}" will use the PASSWORD env variable
+# - Set env vars in docker-compose.yml or .env file
+#
+# Finding CSS Selectors:
+# 1. Open browser DevTools (F12)
+# 2. Click the "Select element" tool (top-left icon)
+# 3. Click on the element you want to interact with
+# 4. Right-click the highlighted HTML → Copy → Copy selector

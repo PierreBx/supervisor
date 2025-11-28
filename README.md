@@ -9,7 +9,9 @@ A simple yet efficient application for displaying multiple web URLs in rotation.
 - 🐳 **Docker Deployment**: Run from any laptop with Docker installed
 - 📑 **Tab-Based Display**: Each URL opens in its own Chrome tab
 - ⏱️ **Configurable Duration**: Set display time per URL or use default
+- 🔐 **Automated Login**: Fill forms, click buttons, navigate through multi-step workflows
 - 🚫 **Auto-Dismiss Popups**: Automatically click "OK", "Accept", and cookie consent buttons
+- 🔒 **Secure Credentials**: Environment variable support for passwords (never hardcode secrets)
 - 📝 **Error Logging**: Track failures and issues
 - 🌐 **Chrome Browser**: Uses Chromium via Playwright for modern web support
 
@@ -145,6 +147,137 @@ auto_dismiss:
 - Short timeouts (1000ms) prevent waiting too long for non-existent popups
 - The monitor runs in the background on all tabs continuously
 - Dismissals are logged for tracking
+
+### Per-URL Actions (Login & Navigation)
+
+The application supports automated actions for each URL, perfect for logging into dashboards and navigating to specific pages.
+
+**Example: Login to protected dashboard**
+```yaml
+urls:
+  - name: "AppDynamics Dashboard"
+    url: "https://appdynamics.internal/login"
+    duration: 60
+    actions:
+      # Fill username
+      - type: fill
+        selector: "#username"
+        value: "admin@company.com"
+
+      # Fill password (from environment variable)
+      - type: fill
+        selector: "#password"
+        value: "${APPDYNAMICS_PASSWORD}"
+
+      # Click login button
+      - type: click
+        selector: "button[type='submit']"
+        wait_after: 1000
+
+      # Wait for dashboard to load
+      - type: wait
+        selector: ".dashboard-container"
+        timeout: 10000
+
+      # Optional: Navigate to metrics page
+      - type: click
+        selector: "a[href='/metrics']"
+```
+
+**Action Types:**
+
+1. **`fill`** - Fill input fields (username, password, search, etc.)
+   ```yaml
+   - type: fill
+     selector: "#email"           # CSS selector
+     value: "user@example.com"    # Text to enter
+     timeout: 5000                # Optional (default: 5000ms)
+   ```
+
+2. **`click`** - Click buttons, links, or any element
+   ```yaml
+   - type: click
+     selector: "button.submit"    # CSS selector
+     timeout: 5000                # Optional (default: 5000ms)
+     wait_after: 1000             # Optional wait after click (default: 500ms)
+   ```
+
+3. **`wait`** - Wait for an element to appear (useful after login/navigation)
+   ```yaml
+   - type: wait
+     selector: ".dashboard-loaded" # CSS selector to wait for
+     timeout: 10000                # Optional (default: 10000ms)
+   ```
+
+4. **`wait_time`** - Simple delay (when you can't wait for a specific element)
+   ```yaml
+   - type: wait_time
+     duration: 2000               # Wait 2 seconds
+   ```
+
+5. **`select`** - Select dropdown option
+   ```yaml
+   - type: select
+     selector: "#region"          # CSS selector for <select>
+     value: "Europe"              # Option text or value
+     timeout: 5000                # Optional (default: 5000ms)
+   ```
+
+**Environment Variables (for Credentials):**
+
+Never hardcode passwords in config.yaml! Use environment variables instead:
+
+1. **Create `.env` file** (copy from `.env.example`):
+   ```bash
+   cp .env.example .env
+   ```
+
+2. **Edit `.env`** file:
+   ```env
+   DASHBOARD_PASSWORD=your-secret-password
+   APPDYNAMICS_PASSWORD=another-secret
+   ```
+
+3. **Use in config.yaml**:
+   ```yaml
+   - type: fill
+     selector: "#password"
+     value: "${DASHBOARD_PASSWORD}"
+   ```
+
+4. **Run with environment file**:
+   ```bash
+   docker-compose up  # Automatically loads .env file
+   ```
+
+   Or pass directly:
+   ```bash
+   DASHBOARD_PASSWORD=secret docker-compose up
+   ```
+
+**Finding CSS Selectors:**
+
+1. Open the login page in Chrome
+2. Press F12 to open DevTools
+3. Click the "Select element" tool (top-left arrow icon)
+4. Click on the field/button you want to interact with
+5. In the Elements tab, right-click the highlighted HTML
+6. Select: Copy → Copy selector
+7. Paste into your config.yaml
+
+**Common Selectors:**
+- By ID: `#username`, `#password`
+- By name: `input[name='email']`
+- By type: `button[type='submit']`
+- By class: `.login-button`, `.submit-btn`
+- By text: `button:has-text("Sign In")`
+
+**Tips:**
+- Actions execute in order, sequentially
+- If an action fails, the sequence stops (prevents incorrect logins)
+- Use `wait` after `click` for page transitions
+- Use `wait_time` as a last resort (element waiting is more reliable)
+- Test selectors in browser console: `document.querySelector("#username")`
 
 ## Usage
 

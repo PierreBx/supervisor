@@ -7,10 +7,12 @@ web pages from different monitoring tools.
 
 import asyncio
 import logging
+import os
+import re
 import sys
 import time
 from pathlib import Path
-from typing import List, Dict
+from typing import List, Dict, Any
 
 import yaml
 from playwright.async_api import async_playwright, Browser, Page, BrowserContext
@@ -56,6 +58,99 @@ class URLSupervisor:
             logger.error(f"Failed to load configuration: {e}")
             sys.exit(1)
 
+    def _substitute_env_vars(self, value: str) -> str:
+        """Substitute environment variables in value string
+
+        Supports ${VAR_NAME} syntax
+        Example: "${PASSWORD}" -> value of PASSWORD environment variable
+        """
+        if not isinstance(value, str):
+            return value
+
+        def replace_var(match):
+            var_name = match.group(1)
+            env_value = os.environ.get(var_name)
+            if env_value is None:
+                logger.warning(f"Environment variable '{var_name}' not found, using empty string")
+                return ""
+            return env_value
+
+        return re.sub(r'\$\{([^}]+)\}', replace_var, value)
+
+    async def execute_action(self, page: Page, action: Dict[str, Any], url_name: str):
+        """Execute a single action on a page
+
+        Supported action types:
+        - fill: Fill an input field
+        - click: Click an element
+        - wait: Wait for an element to appear
+        - wait_time: Wait for a specific duration
+        - select: Select an option from dropdown
+        """
+        action_type = action.get('type')
+
+        try:
+            if action_type == 'fill':
+                selector = action.get('selector')
+                value = self._substitute_env_vars(action.get('value', ''))
+                timeout = action.get('timeout', 5000)
+
+                logger.info(f"[{url_name}] Filling field '{selector}'")
+                await page.fill(selector, value, timeout=timeout)
+
+            elif action_type == 'click':
+                selector = action.get('selector')
+                timeout = action.get('timeout', 5000)
+                wait_after = action.get('wait_after', 500)
+
+                logger.info(f"[{url_name}] Clicking element '{selector}'")
+                await page.click(selector, timeout=timeout)
+                await asyncio.sleep(wait_after / 1000)  # Convert ms to seconds
+
+            elif action_type == 'wait':
+                selector = action.get('selector')
+                timeout = action.get('timeout', 10000)
+
+                logger.info(f"[{url_name}] Waiting for element '{selector}'")
+                await page.wait_for_selector(selector, timeout=timeout, state='visible')
+
+            elif action_type == 'wait_time':
+                duration = action.get('duration', 1000)
+
+                logger.info(f"[{url_name}] Waiting for {duration}ms")
+                await asyncio.sleep(duration / 1000)
+
+            elif action_type == 'select':
+                selector = action.get('selector')
+                value = self._substitute_env_vars(action.get('value', ''))
+                timeout = action.get('timeout', 5000)
+
+                logger.info(f"[{url_name}] Selecting '{value}' in '{selector}'")
+                await page.select_option(selector, value, timeout=timeout)
+
+            else:
+                logger.warning(f"[{url_name}] Unknown action type: {action_type}")
+
+        except Exception as e:
+            logger.error(f"[{url_name}] Failed to execute action {action_type}: {e}")
+            raise
+
+    async def execute_actions(self, page: Page, actions: List[Dict[str, Any]], url_name: str):
+        """Execute a sequence of actions on a page"""
+        if not actions:
+            return
+
+        logger.info(f"[{url_name}] Executing {len(actions)} action(s)")
+
+        for idx, action in enumerate(actions, 1):
+            try:
+                await self.execute_action(page, action, url_name)
+            except Exception as e:
+                logger.error(f"[{url_name}] Action {idx} failed, stopping action sequence: {e}")
+                break
+
+        logger.info(f"[{url_name}] Actions completed")
+
     async def initialize_browser(self):
         """Initialize Playwright browser and create tabs for each URL"""
         try:
@@ -90,12 +185,18 @@ class URLSupervisor:
             for idx, url_config in enumerate(urls):
                 url = url_config.get('url')
                 name = url_config.get('name', f'Tab {idx + 1}')
+                actions = url_config.get('actions', [])
 
                 try:
                     page = await self.context.new_page()
                     await page.goto(url, timeout=30000, wait_until='domcontentloaded')
-                    self.pages.append(page)
                     logger.info(f"Loaded: {name} - {url}")
+
+                    # Execute actions if configured
+                    if actions:
+                        await self.execute_actions(page, actions, name)
+
+                    self.pages.append(page)
                 except Exception as e:
                     logger.error(f"Failed to load {name} ({url}): {e}")
                     # Create page anyway to maintain tab order
