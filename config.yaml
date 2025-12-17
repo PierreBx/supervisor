@@ -4,6 +4,10 @@
 # Default duration for each URL in seconds (if not specified per URL)
 default_duration: 30
 
+# Skip URLs that fail to load instead of showing empty tab
+# When true, failed URLs are skipped during rotation
+skip_on_error: false
+
 # List of URLs to display
 urls:
   # Example: AppDynamics Dashboard
@@ -16,10 +20,11 @@ urls:
     url: "https://www.dynatrace.com/trial/"
     duration: 45
 
-  # Example: Grafana Demo
+  # Example: Grafana Demo (with auto-refresh every 60 seconds)
   - name: "Grafana Monitoring"
     url: "https://play.grafana.org/"
     duration: 30
+    refresh_interval: 60  # Refresh page content every 60 seconds
 
   # Example: Dashboard with login (actions)
   # Uncomment and customize this example for protected dashboards
@@ -174,3 +179,33 @@ auto_dismiss:
 # 2. Click the "Select element" tool (top-left icon)
 # 3. Click on the element you want to interact with
 # 4. Right-click the highlighted HTML → Copy → Copy selector
+
+# ============================================================================
+# New Features (Quick Wins)
+# ============================================================================
+#
+# 1. Auto-Refresh (refresh_interval)
+#    Add refresh_interval to any URL to automatically reload its content.
+#    Example:
+#      - name: "Live Dashboard"
+#        url: "https://example.com/dashboard"
+#        duration: 30
+#        refresh_interval: 120  # Reload every 2 minutes
+#
+# 2. Skip on Error (skip_on_error)
+#    Set skip_on_error: true at the top level to skip URLs that fail to load
+#    instead of showing an empty tab.
+#
+# 3. Pause/Resume Rotation
+#    Send SIGUSR1 signal to toggle pause: kill -USR1 <pid>
+#    The rotation will pause on the current URL until resumed.
+#
+# 4. Config Hot-Reload
+#    Changes to this file are automatically detected and applied.
+#    - Durations and refresh intervals update immediately
+#    - URL list changes require restart for full effect
+#    - You can also send SIGHUP to force reload: kill -HUP <pid>
+#
+# 5. Startup Validation
+#    The config file is validated on startup with clear error messages.
+#    Invalid configurations will prevent the app from starting.

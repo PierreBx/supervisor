@@ -14,6 +14,11 @@ A simple yet efficient application for displaying multiple web URLs in rotation.
 - 🔒 **Secure Credentials**: Environment variable support for passwords (never hardcode secrets)
 - 📝 **Error Logging**: Track failures and issues
 - 🌐 **Chrome Browser**: Uses Chromium via Playwright for modern web support
+- 🔃 **Auto-Refresh Pages**: Automatically refresh page content at configurable intervals
+- ⏸️ **Pause/Resume**: Toggle rotation pause with Unix signals (SIGUSR1)
+- 🔥 **Config Hot-Reload**: Changes to config.yaml are automatically applied without restart
+- ✅ **Config Validation**: Clear error messages on startup if configuration is invalid
+- ⏭️ **Skip Failed URLs**: Option to skip URLs that fail to load instead of showing empty tabs
 
 ## Quick Start
 
@@ -279,6 +284,119 @@ Never hardcode passwords in config.yaml! Use environment variables instead:
 - Use `wait_time` as a last resort (element waiting is more reliable)
 - Test selectors in browser console: `document.querySelector("#username")`
 
+### Auto-Refresh Pages
+
+Keep dashboard content fresh by automatically refreshing pages at specified intervals.
+
+**Configuration:**
+```yaml
+urls:
+  - name: "Live Metrics"
+    url: "https://grafana.internal/dashboard"
+    duration: 30
+    refresh_interval: 120  # Refresh every 2 minutes
+```
+
+**Notes:**
+- `refresh_interval` is in seconds
+- Refresh happens in the background, even when the tab is not displayed
+- Actions (like login) are re-executed after each refresh
+- Only add to URLs that need fresh data (avoid unnecessary refreshes)
+
+### Skip Failed URLs
+
+Skip URLs that fail to load instead of displaying empty tabs.
+
+**Configuration:**
+```yaml
+skip_on_error: true  # Add at the top level
+
+urls:
+  - name: "Main Dashboard"
+    url: "https://dashboard.internal"
+    # ...
+```
+
+**Behavior when `skip_on_error: true`:**
+- Failed URLs are skipped during rotation
+- Rotation continues with remaining working URLs
+- Failed URLs are logged for troubleshooting
+- Refreshed pages that recover will be included again
+
+**Behavior when `skip_on_error: false` (default):**
+- Failed URLs show an empty/error tab
+- All tabs are included in rotation
+
+### Pause/Resume Rotation
+
+Pause and resume URL rotation using Unix signals.
+
+**Pause/Resume with SIGUSR1:**
+```bash
+# Find the process ID
+docker-compose exec supervisor pgrep -f "python main.py"
+# Or from host: docker exec <container> pgrep -f "python main.py"
+
+# Toggle pause/resume
+kill -USR1 <pid>
+```
+
+**Behavior:**
+- Sending SIGUSR1 toggles between paused and running states
+- When paused, the current URL stays displayed
+- When resumed, rotation continues from where it left off
+- State changes are logged
+
+### Config Hot-Reload
+
+The application watches for changes to `config.yaml` and automatically reloads configuration.
+
+**Automatic Reload:**
+- Changes are detected within 2 seconds
+- Durations and refresh intervals update immediately
+- No restart required for timing changes
+
+**Manual Reload with SIGHUP:**
+```bash
+# Force config reload
+kill -HUP <pid>
+```
+
+**What can be hot-reloaded:**
+- `default_duration`
+- Per-URL `duration`
+- Per-URL `refresh_interval`
+- `skip_on_error`
+- `auto_dismiss` settings
+
+**What requires restart:**
+- Adding/removing URLs
+- Changing URL addresses
+- Modifying actions
+
+### Config Validation
+
+The configuration file is validated on startup with clear error messages.
+
+**Validated items:**
+- Required fields (`urls` list)
+- URL format (must start with `http://` or `https://`)
+- Durations (must be positive numbers)
+- Action types and required fields
+- Auto-dismiss configuration
+
+**Example error output:**
+```
+============================================================
+CONFIGURATION VALIDATION FAILED
+============================================================
+  ✗ URL 'My Dashboard': missing required field 'url'
+  ✗ URL 'Grafana': duration must be a positive number
+  ✗ URL 'AppDynamics': action 2 (fill) missing required field 'selector'
+============================================================
+Please fix the errors in /app/config.yaml
+```
+
 ## Usage
 
 ### Start the Supervisor
@@ -375,13 +493,21 @@ Common issues:
 
 ## Future Enhancements (V2)
 
+**Completed:**
+- [x] Auto-refresh pages while displayed
+- [x] Config hot-reload without restart
+- [x] Pause/resume rotation
+- [x] Skip failed URLs option
+- [x] Config validation on startup
+
+**Planned:**
 - [ ] Multiple Chrome windows positioned on giant screen
 - [ ] Per-window YAML configuration sections
 - [ ] Window positioning and sizing control
-- [ ] Authentication support for protected pages
-- [ ] Auto-refresh pages while displayed
 - [ ] Health checks and monitoring
 - [ ] Web UI for configuration
+- [ ] Scheduled rotations (time-based URL selection)
+- [ ] Notifications on page load failure (Slack/webhook)
 
 ## Development
 
@@ -402,7 +528,7 @@ Common issues:
 
 The application is designed to be simple and modifiable. Key files:
 
-- `main.py`: Core rotation logic (~180 lines)
+- `main.py`: Core rotation logic (~530 lines)
 - `config.yaml`: URL configuration
 - `Dockerfile`: Container setup
 
