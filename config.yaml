@@ -2,29 +2,29 @@
 # This file defines the URLs to display and their rotation settings
 
 # Default duration for each URL in seconds (if not specified per URL)
-default_duration: 30
+default_duration: 10
 
 # List of URLs to display
 urls:
   # Example: AppDynamics Dashboard
   - name: "AppDynamics Overview"
-    url: "https://demo.appdynamics.com/"
-    duration: 30  # seconds
+    url: "https://apple.com/"
+    duration: 10  # seconds
 
   # Example: Dynatrace Demo
   - name: "Dynatrace Dashboard"
     url: "https://www.dynatrace.com/trial/"
-    duration: 45
+    duration: 10
 
   # Example: Grafana Demo
   - name: "Grafana Monitoring"
     url: "https://play.grafana.org/"
-    duration: 30
+    duration: 10
 
   # Example: Any other monitoring dashboard
   - name: "Custom Dashboard"
-    url: "https://example.com/dashboard"
-    duration: 60
+    url: "https://francetravail.org"
+    duration: 10
 
 # Note: Add your own URLs below
 # - name: "My Dashboard"

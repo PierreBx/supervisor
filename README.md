@@ -45,7 +45,7 @@ A simple yet efficient application for displaying multiple web URLs in rotation.
 
 4. **Build and run**:
    ```bash
-   docker-compose up --build
+   docker compose up --build
    ```
 
 The application will:
